@@ -1,7 +1,58 @@
 import axios from 'axios';
 
+/**
+ * Determine the backend API baseURL dynamically from environment variables.
+ * Handles both formats:
+ * - Base origin: 'https://mediashelf-lilw.onrender.com' -> 'https://mediashelf-lilw.onrender.com/api'
+ * - Direct API path: 'https://mediashelf-lilw.onrender.com/api' -> 'https://mediashelf-lilw.onrender.com/api'
+ * - Fallback for local Vite dev proxy: '/api'
+ */
+export const getBaseURL = () => {
+  const envUrl = import.meta.env.VITE_API_URL;
+  if (!envUrl || envUrl.trim() === '') {
+    return '/api';
+  }
+  const cleanUrl = envUrl.trim().replace(/\/+$/, '');
+  return cleanUrl.endsWith('/api') ? cleanUrl : `${cleanUrl}/api`;
+};
+
+/**
+ * Get the backend root origin without trailing '/api'
+ * Useful for resolving static file assets such as /uploads/...
+ */
+export const getBackendUrl = () => {
+  const envUrl = import.meta.env.VITE_API_URL;
+  if (!envUrl || envUrl.trim() === '') {
+    return '';
+  }
+  return envUrl.trim().replace(/\/api\/?$/, '').replace(/\/+$/, '');
+};
+
+/**
+ * Helper to construct an absolute URL for poster images.
+ * If the poster is an external link (http/https/data) it returns it directly.
+ * If it is an uploaded relative path (/uploads/...), it prefixes the backend origin.
+ */
+export const getPosterUrl = (poster) => {
+  if (!poster) return '';
+  if (poster.startsWith('http://') || poster.startsWith('https://') || poster.startsWith('data:')) {
+    return poster;
+  }
+  const backendUrl = getBackendUrl();
+  return backendUrl ? `${backendUrl}${poster.startsWith('/') ? '' : '/'}${poster}` : poster;
+};
+
+// Safe localStorage token accessor
+export const getStoredToken = () => {
+  try {
+    return typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+  } catch (err) {
+    return null;
+  }
+};
+
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: getBaseURL(),
   headers: {
     'Content-Type': 'application/json'
   }
@@ -10,13 +61,28 @@ const api = axios.create({
 // Request Interceptor: Attach JWT Token automatically if it exists in local storage
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    const token = getStoredToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },
   (error) => Promise.reject(error)
+);
+
+// Response Interceptor: Clean up token on 401 Unauthorized
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response && error.response.status === 401) {
+      try {
+        localStorage.removeItem('token');
+      } catch {
+        // Ignore storage access errors
+      }
+    }
+    return Promise.reject(error);
+  }
 );
 
 // --- Auth APIs ---

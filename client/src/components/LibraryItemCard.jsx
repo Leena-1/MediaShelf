@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FaStar, FaHeart, FaRegHeart, FaEye, FaEdit, FaTrash } from 'react-icons/fa';
 import { BiMoviePlay, BiBookOpen } from 'react-icons/bi';
+import { getPosterUrl } from '../services/api';
 
 const GRADIENTS = [
   ['from-blue-500 to-indigo-600', 'bg-blue-500'],
@@ -84,7 +85,7 @@ export const LibraryItemCard = React.memo(({ item, onView, onEdit, onDelete, onT
         {/* Poster image */}
         {!showFallback && (
           <img
-            src={poster}
+            src={getPosterUrl(poster)}
             alt={title}
             onError={() => setImgError(true)}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"

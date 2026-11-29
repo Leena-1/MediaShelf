@@ -1,11 +1,13 @@
 import React from 'react';
 import { FaStar, FaHeart, FaRegHeart, FaTimes } from 'react-icons/fa';
 import { BiMoviePlay, BiBookOpen, BiCalendar, BiUser } from 'react-icons/bi';
+import { getPosterUrl } from '../services/api';
 
 export const LibraryItemDetailsModal = ({ isOpen, onClose, item, onToggleFavorite }) => {
   if (!isOpen || !item) return null;
 
   const { title, type, genre, authorOrDirector, rating, releaseYear, description, posterUrl, favorite, createdAt } = item;
+  const activePoster = getPosterUrl(posterUrl || item.poster);
 
   const formatDate = (dateString) => {
     if (!dateString) return '';
@@ -49,19 +51,21 @@ export const LibraryItemDetailsModal = ({ isOpen, onClose, item, onToggleFavorit
 
         {/* Left: Poster Side */}
         <div className="w-full md:w-2/5 h-64 md:h-auto bg-gray-100 dark:bg-gray-900 flex-shrink-0 relative">
-          {posterUrl ? (
+          {activePoster ? (
             <img
-              src={posterUrl}
+              src={activePoster}
               alt={title}
               onError={(e) => {
                 e.target.style.display = 'none';
-                e.target.nextSibling.style.display = 'flex';
+                if (e.target.nextSibling) {
+                  e.target.nextSibling.style.display = 'flex';
+                }
               }}
               className="w-full h-full object-cover"
             />
           ) : null}
           <div
-            style={{ display: posterUrl ? 'none' : 'flex' }}
+            style={{ display: activePoster ? 'none' : 'flex' }}
             className={`w-full h-full bg-gradient-to-br ${getFallbackGradient()} flex flex-col items-center justify-center p-6 text-center text-white`}
           >
             {type === 'Movie' ? (
