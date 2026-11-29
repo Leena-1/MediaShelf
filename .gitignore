@@ -15,6 +15,7 @@ server/.env
 
 # Build
 dist/
+client/dist/
 build/
 
 # OS Files
